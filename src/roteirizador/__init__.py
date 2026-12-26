@@ -1,0 +1,1 @@
+"""Roteirizador logístico genérico."""

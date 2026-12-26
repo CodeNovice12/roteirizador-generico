@@ -1,0 +1,12 @@
+id;nome;latitude;longitude;regiao;veiculo_maximo;prioridade;atendimento_exclusivo
+CD01;Centro de Distribuição (fictício);-22,9000;-47,0600;Base;;;
+L001;Mercado Exemplo Centro;-22,9056;-47,0608;Urbana;VUC;1;não
+L002;Mercado Exemplo Norte;-22,8420;-47,0510;Urbana;TOCO;0;não
+L003;Mercado Exemplo Sul;-22,9620;-47,0730;Urbana;TRUCK;0;não
+L004;Padaria Modelo;-22,8910;-47,0790;Urbana;VUC;1;não
+L005;Farmácia Amostra;-22,9130;-47,0350;Urbana;VUC;0;não
+L006;Atacado Hipotético;-22,8700;-47,1500;Urbana;TRUCK;0;sim
+L007;Obra Imaginária;-22,9900;-47,1200;Interior;TOCO;0;não
+L008;Restaurante Fantasia;-22,8300;-47,2700;Interior;TOCO;0;não
+L009;Depósito Inventado;-23,0200;-46,9800;Interior;TRUCK;0;não
+L010;Loja Simulada;-22,7600;-47,1500;Interior;;0;não

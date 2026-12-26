@@ -1,0 +1,26 @@
+# Dados reais nunca entram no repositório
+dados/
+saidas/
+*.xlsx
+*.xlsm
+*.xls
+*.pdf
+*.pkl
+*.csv
+!exemplos/**/*.csv
+
+# Segredos
+.env
+.env.*
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+
+# Editores
+.idea/
+.vscode/

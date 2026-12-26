@@ -1,0 +1,29 @@
+from pathlib import Path
+
+from roteirizador.cli import main
+
+EXEMPLO = Path(__file__).parents[1] / "exemplos" / "distribuidora-ficticia"
+
+
+def test_argumento(capsys):
+    assert main(["validar", "--dados", str(EXEMPLO)]) == 0
+    assert "Dados válidos: 11 locais" in capsys.readouterr().out
+
+
+def test_variavel_de_ambiente(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("ROTEIRIZADOR_DADOS", str(EXEMPLO))
+    assert main(["validar"]) == 0
+
+
+def test_pasta_padrao_ausente(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("ROTEIRIZADOR_DADOS", raising=False)
+    assert main(["validar"]) == 2
+    assert "dados" in capsys.readouterr().err
+
+
+def test_dados_com_erro(tmp_path, capsys):
+    (tmp_path / "locais.csv").write_text("id;nome\nA;B\n", encoding="utf-8")
+    assert main(["validar", "--dados", str(tmp_path)]) == 1
+    assert "[ERRO] locais: coluna obrigatória 'latitude'" in capsys.readouterr().out
