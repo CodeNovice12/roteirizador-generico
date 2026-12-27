@@ -20,14 +20,17 @@ LARGURA_MAXIMA = 60
 
 
 class SaidaExcel:
-    """Um arquivo rotas.xlsx com uma aba por tabela, montado do zero."""
+    """Um arquivo .xlsx com uma aba por tabela, montado do zero."""
+
+    def __init__(self, nome: str = "rotas.xlsx") -> None:
+        self._nome = nome
 
     def gravar(self, tabelas: tuple[TabelaSaida, ...], pasta: Path) -> Path:
         livro = Workbook()
         livro.remove(livro.active)
         for tabela in tabelas:
             self._preencher(livro.create_sheet(tabela.nome), tabela)
-        caminho = pasta / "rotas.xlsx"
+        caminho = pasta / self._nome
         try:
             with caminho.open("xb") as arquivo:  # "x" = nunca sobrescreve
                 livro.save(arquivo)

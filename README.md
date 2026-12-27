@@ -2,7 +2,7 @@
 
 Planejamento de rotas de entrega para qualquer operação: lojas, clientes, obras ou pontos de coleta.
 
-**Situação:** etapa 3 de 5. O projeto lê e valida os dados, gera as rotas e grava o resultado em Excel e CSV.
+**Situação:** etapa 4 de 5. O projeto lê e valida os dados, gera as rotas, compara cenários e grava em Excel e CSV.
 
 ## Como usar
 
@@ -11,6 +11,7 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[dev]"
 .venv\Scripts\python -m roteirizador validar --dados exemplos\distribuidora-ficticia
 .venv\Scripts\python -m roteirizador gerar --dados exemplos\distribuidora-ficticia
+.venv\Scripts\python -m roteirizador comparar --dados exemplos\distribuidora-ficticia --cenarios exemplos\cenarios
 .venv\Scripts\python -m pytest
 ```
 
@@ -68,11 +69,36 @@ Cada execução cria uma pasta nova em `saidas`, com data e hora no nome. Nada �
 
 As mesmas tabelas saem em `csv/`, com `;` e vírgula decimal.
 
+## Comparar cenários
+
+O comando `comparar` roda os mesmos dados com configurações diferentes. Cada cenário é um arquivo `.toml`:
+
+```toml
+nome = "Frota reduzida"
+descricao = "Um caminhão TRUCK parado na oficina"
+
+[rotas]                      # tudo aqui é opcional
+max_paradas = 8
+raio_entre_locais_km = 25
+separar_regioes = true
+fator_estrada = 1.3
+origem = "CD01"
+
+[frota]                      # quantidade por dia; o que não aparecer fica como nos dados
+TRUCK = 1
+VUC = "ilimitada"
+```
+
+- O primeiro arquivo em ordem alfabética é a referência das diferenças de km e custo.
+- O destaque "Melhor" vai para o mais barato **entre os que mais atendem**: deixar entrega para trás não conta como economia.
+- Opção com nome errado é recusada, para o cenário não sair igual à base sem ninguém notar.
+- O resultado é um `comparacao.xlsx`, os CSVs e um `rotas_<cenário>.xlsx` completo para cada cenário.
+
 ## Arquitetura
 
 ```
 cli.py          linha de comando (só traduz e imprime)
-adaptadores/    CSV, Excel, memória (entrada) e CSV, Excel (saída)
+adaptadores/    CSV, Excel, memória e TOML (entrada) e CSV, Excel (saída)
 aplicacao/      casos de uso, formato de entrada e relatório
 portas/         contratos de entrada e de saída
 dominio/        conceitos do negócio, geração e conferência das rotas
@@ -83,7 +109,6 @@ linha de comando, e uma nova fonte só precisa implementar `ler()`. Um teste pro
 
 ## Próximas etapas
 
-4. Comparação de cenários
 5. Documentação de portfólio
 
 Os dados de exemplo são fictícios.

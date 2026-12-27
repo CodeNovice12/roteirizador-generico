@@ -1,0 +1,6 @@
+nome = "Frota reduzida"
+descricao = "Um caminhão TRUCK e um TOCO parados na oficina"
+
+[frota]
+TRUCK = 1
+TOCO = 2

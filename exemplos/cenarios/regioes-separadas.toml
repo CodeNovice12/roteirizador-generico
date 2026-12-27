@@ -1,0 +1,5 @@
+nome = "Regiões separadas"
+descricao = "Nenhuma rota mistura locais de regiões diferentes"
+
+[rotas]
+separar_regioes = true

@@ -1,0 +1,5 @@
+nome = "Base"
+descricao = "Operação normal, com toda a frota cadastrada"
+
+[rotas]
+max_paradas = 10
