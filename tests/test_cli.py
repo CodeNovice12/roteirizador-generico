@@ -27,3 +27,15 @@ def test_dados_com_erro(tmp_path, capsys):
     (tmp_path / "locais.csv").write_text("id;nome\nA;B\n", encoding="utf-8")
     assert main(["validar", "--dados", str(tmp_path)]) == 1
     assert "[ERRO] locais: coluna obrigatória 'latitude'" in capsys.readouterr().out
+
+
+def test_gerar_mostra_rotas_e_totais(capsys):
+    assert main(["gerar", "--dados", str(EXEMPLO)]) == 0
+    saida = capsys.readouterr().out
+    assert "15/01/2026" in saida
+    assert "volume 2425 roteirizado e 0 não atendido" in saida
+
+
+def test_gerar_com_origem_errada(capsys):
+    assert main(["gerar", "--dados", str(EXEMPLO), "--origem", "X"]) == 2
+    assert "não existe em locais" in capsys.readouterr().err
