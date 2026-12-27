@@ -2,7 +2,7 @@
 
 Planejamento de rotas de entrega para qualquer operação: lojas, clientes, obras ou pontos de coleta.
 
-**Situação:** etapa 2 de 5. O projeto lê e valida os dados e gera as rotas na tela. A saída em Excel ainda não existe.
+**Situação:** etapa 3 de 5. O projeto lê e valida os dados, gera as rotas e grava o resultado em Excel e CSV.
 
 ## Como usar
 
@@ -15,7 +15,7 @@ python -m venv .venv
 ```
 
 O caminho dos dados vem, nesta ordem, de `--dados`, da variável `ROTEIRIZADOR_DADOS` ou da pasta `dados`.
-Código de saída: `0` deu certo (confira a lista de não atendidos), `1` dados com erro, `2` não foi possível ler ou planejar.
+Código de saída: `0` deu certo (confira a lista de não atendidos), `1` dados com erro, `2` não foi possível ler, planejar ou gravar.
 
 ## Formato de entrada
 
@@ -46,20 +46,35 @@ Uma pasta com um CSV por tabela, ou um `.xlsx` com uma aba por tabela. A entrada
 - **A volta conta:** km e custo incluem o retorno à origem.
 - **Distâncias:** usa a informada; se faltar, a do sentido contrário; se faltar, linha reta x 1,3.
 
-Opções do comando `gerar`: `--origem`, `--max-paradas` (padrão 10), `--raio-km` e `--separar-regioes`.
+Opções do comando `gerar`: `--origem`, `--max-paradas` (padrão 10), `--raio-km`, `--separar-regioes`,
+`--saida` e `--so-tela`.
 
 O método é uma heurística: monta as rotas pelo menor aumento de custo, melhora trocando paradas e fica com
 o melhor de 30 planos. Não garante o ótimo. Todo plano passa por uma conferência independente antes de sair.
 
 `historico` e `fretes` já são lidos e validados, mas ainda não influenciam as rotas.
 
+## Resultado
+
+Cada execução cria uma pasta nova em `saidas`, com data e hora no nome. Nada é sobrescrito.
+
+| Aba do `rotas.xlsx` | Conteúdo |
+|---|---|
+| Resumo | rotas, paradas, volume, ocupação, km e custo por dia |
+| Rotas | uma linha por rota, com o trajeto |
+| Paradas | cada entrega, na ordem de visita |
+| Não atendidos | o que ficou de fora e o motivo |
+| Validação | volume pedido = roteirizado + não atendido, por local |
+
+As mesmas tabelas saem em `csv/`, com `;` e vírgula decimal.
+
 ## Arquitetura
 
 ```
 cli.py          linha de comando (só traduz e imprime)
-adaptadores/    CSV, Excel, memória
-aplicacao/      casos de uso e formato de entrada
-portas/         contrato que toda fonte de dados cumpre
+adaptadores/    CSV, Excel, memória (entrada) e CSV, Excel (saída)
+aplicacao/      casos de uso, formato de entrada e relatório
+portas/         contratos de entrada e de saída
 dominio/        conceitos do negócio, geração e conferência das rotas
 ```
 
@@ -68,7 +83,6 @@ linha de comando, e uma nova fonte só precisa implementar `ler()`. Um teste pro
 
 ## Próximas etapas
 
-3. Excel e CSV de saída
 4. Comparação de cenários
 5. Documentação de portfólio
 

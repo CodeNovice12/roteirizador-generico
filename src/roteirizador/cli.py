@@ -6,19 +6,26 @@ import argparse
 import os
 import sys
 from collections.abc import Sequence
+from datetime import datetime
 
+from roteirizador.adaptadores.csv_saida import SaidaCsv
+from roteirizador.adaptadores.excel_saida import SaidaExcel
 from roteirizador.adaptadores.fabrica import abrir_fonte
+from roteirizador.adaptadores.pasta_saida import criar_pasta_saida
 from roteirizador.aplicacao.carregar_dados import Problema, ResultadoCarga, carregar_dados
 from roteirizador.aplicacao.gerar_rotas import gerar_rotas
+from roteirizador.aplicacao.relatorio import codigo_rota, montar_relatorio
 from roteirizador.dominio.plano import ErroPlanejamento, Parametros, Plano
 from roteirizador.portas.fonte_dados import ErroFonte
+from roteirizador.portas.saida import ErroSaida
 
 VARIAVEL_DADOS = "ROTEIRIZADOR_DADOS"
 PASTA_PADRAO = "dados"
+PASTA_SAIDA = "saidas"
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Devolve 0 se deu certo, 1 se os dados têm erros, 2 se não deu para ler ou planejar."""
+    """Devolve 0 se deu certo, 1 se os dados têm erros, 2 se não deu para ler, planejar ou gravar."""
     for saida in (sys.stdout, sys.stderr):
         if hasattr(saida, "reconfigure"):
             saida.reconfigure(errors="replace")
@@ -37,12 +44,22 @@ def main(argv: Sequence[str] | None = None) -> int:
                 raio_entre_locais_km=argumentos.raio_km,
                 misturar_regioes=not argumentos.separar_regioes,
             )
-            _imprimir_plano(gerar_rotas(resultado.dados, parametros))
+            plano = gerar_rotas(resultado.dados, parametros)
+            _imprimir_plano(plano)
+            if not argumentos.so_tela:
+                tabelas = montar_relatorio(plano, resultado.dados, parametros)
+                pasta = criar_pasta_saida(argumentos.saida, datetime.now())
+                print()
+                for saida in (SaidaExcel(), SaidaCsv()):
+                    print(f"Gravado: {saida.gravar(tabelas, pasta)}")
     except ErroFonte as erro:
         print(f"Não foi possível ler os dados: {erro}", file=sys.stderr)
         return 2
     except ErroPlanejamento as erro:
         print(f"Não foi possível planejar: {erro}", file=sys.stderr)
+        return 2
+    except ErroSaida as erro:
+        print(f"Não foi possível gravar: {erro}", file=sys.stderr)
         return 2
     return 0
 
@@ -56,11 +73,15 @@ def _analisador() -> argparse.ArgumentParser:
     analisador = argparse.ArgumentParser(prog="roteirizador")
     comandos = analisador.add_subparsers(dest="comando", required=True)
     comandos.add_parser("validar", parents=[comum], help="confere os dados de entrada")
-    gerar = comandos.add_parser("gerar", parents=[comum], help="gera e mostra as rotas")
+    gerar = comandos.add_parser("gerar", parents=[comum], help="gera as rotas e grava o resultado")
     gerar.add_argument("--origem", help="id do ponto de partida (senão, o único local sem demanda)")
     gerar.add_argument("--max-paradas", type=int, default=Parametros.max_paradas)
     gerar.add_argument("--raio-km", type=float, help="maior trecho entre duas entregas seguidas")
     gerar.add_argument("--separar-regioes", action="store_true", help="uma região por rota")
+    gerar.add_argument(
+        "--saida", default=PASTA_SAIDA, help=f"onde criar a pasta do resultado (padrão: {PASTA_SAIDA})"
+    )
+    gerar.add_argument("--so-tela", action="store_true", help="mostra as rotas sem gravar arquivos")
     return analisador
 
 
@@ -96,7 +117,7 @@ def _imprimir_plano(plano: Plano) -> None:
             print(f"\n{rota.data:%d/%m/%Y}" if rota.data else "\nSem data")
         caminho = " > ".join(f"{p.local} ({p.volume:g})" for p in rota.paradas)
         print(
-            f"  R{numero:02d} {rota.veiculo:<8} {rota.ocupacao:>4.0%} "
+            f"  {codigo_rota(numero)} {rota.veiculo:<8} {rota.ocupacao:>4.0%} "
             f"{rota.km:>7.1f} km {rota.custo:>9.2f}  {plano.origem} > {caminho} > {plano.origem}"
         )
     if plano.nao_atendidos:

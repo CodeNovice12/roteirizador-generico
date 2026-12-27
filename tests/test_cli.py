@@ -29,8 +29,10 @@ def test_dados_com_erro(tmp_path, capsys):
     assert "[ERRO] locais: coluna obrigatória 'latitude'" in capsys.readouterr().out
 
 
-def test_gerar_mostra_rotas_e_totais(capsys):
-    assert main(["gerar", "--dados", str(EXEMPLO)]) == 0
+def test_gerar_so_na_tela(capsys, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    assert main(["gerar", "--dados", str(EXEMPLO), "--so-tela"]) == 0
+    assert list(tmp_path.iterdir()) == []
     saida = capsys.readouterr().out
     assert "15/01/2026" in saida
     assert "volume 2425 roteirizado e 0 não atendido" in saida
@@ -39,3 +41,20 @@ def test_gerar_mostra_rotas_e_totais(capsys):
 def test_gerar_com_origem_errada(capsys):
     assert main(["gerar", "--dados", str(EXEMPLO), "--origem", "X"]) == 2
     assert "não existe em locais" in capsys.readouterr().err
+
+
+def test_gerar_grava_em_pasta_nova_a_cada_vez(tmp_path, capsys):
+    comando = ["gerar", "--dados", str(EXEMPLO), "--saida", str(tmp_path / "s")]
+    assert main(comando) == 0
+    assert main(comando) == 0
+    pastas = list((tmp_path / "s").iterdir())
+    assert len(pastas) == 2
+    for pasta in pastas:
+        assert (pasta / "rotas.xlsx").is_file()
+        assert len(list((pasta / "csv").glob("*.csv"))) == 5
+
+
+def test_saida_impossivel(tmp_path, capsys):
+    (tmp_path / "ocupado").write_text("sou um arquivo")
+    assert main(["gerar", "--dados", str(EXEMPLO), "--saida", str(tmp_path / "ocupado")]) == 2
+    assert "gravar" in capsys.readouterr().err
