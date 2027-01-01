@@ -1,12 +1,13 @@
-id;nome;latitude;longitude;regiao;veiculo_maximo;prioridade;atendimento_exclusivo
-CD01;Centro de Distribuição (fictício);-22,9000;-47,0600;Base;;;
-L001;Mercado Exemplo Centro;-22,9056;-47,0608;Urbana;VUC;1;não
-L002;Mercado Exemplo Norte;-22,8420;-47,0510;Urbana;TOCO;0;não
-L003;Mercado Exemplo Sul;-22,9620;-47,0730;Urbana;TRUCK;0;não
-L004;Padaria Modelo;-22,8910;-47,0790;Urbana;VUC;1;não
-L005;Farmácia Amostra;-22,9130;-47,0350;Urbana;VUC;0;não
-L006;Atacado Hipotético;-22,8700;-47,1500;Urbana;TRUCK;0;sim
-L007;Obra Imaginária;-22,9900;-47,1200;Interior;TOCO;0;não
-L008;Restaurante Fantasia;-22,8300;-47,2700;Interior;TOCO;0;não
-L009;Depósito Inventado;-23,0200;-46,9800;Interior;TRUCK;0;não
-L010;Loja Simulada;-22,7600;-47,1500;Interior;;0;não
+id;nome;latitude;longitude;regiao;veiculo_maximo;prioridade;atendimento_exclusivo;endereco;cidade;uf;cep
+CD01;Centro de Distribuição (fictício);-22,9000;-47,0600;Base;;;;Avenida do Armazém Fictício, 1000;Campinas;SP;13000-001
+L001;Mercado Exemplo Centro;-22,9056;-47,0608;Urbana;VUC;1;não;Rua do Exemplo, 10;Campinas;SP;13000-002
+L002;Mercado Exemplo Norte;-22,8420;-47,0510;Urbana;TOCO;0;não;Rua do Modelo Norte, 20;Campinas;SP;13000-003
+L003;Mercado Exemplo Sul;-22,9620;-47,0730;Urbana;TRUCK;0;não;Rua do Modelo Sul, 30;Campinas;SP;13000-004
+L004;Padaria Modelo;-22,8910;-47,0790;Urbana;VUC;1;não;Travessa do Pão Imaginário, 40;Campinas;SP;13000-005
+L005;Farmácia Amostra;-22,9130;-47,0350;Urbana;VUC;0;não;Rua da Amostra, 50;Campinas;SP;13000-006
+L006;Atacado Hipotético;-22,8700;-47,1500;Urbana;TRUCK;0;sim;Avenida da Hipótese, 60;Campinas;SP;13000-007
+L007;Obra Imaginária;-22,9900;-47,1200;Interior;TOCO;0;não;Estrada da Imaginação, 70;Cidade Exemplo;SP;13000-008
+L008;Restaurante Fantasia;-22,8300;-47,2700;Interior;TOCO;0;não;Rua da Fantasia, 80;Cidade Exemplo;SP;13000-009
+L009;Depósito Inventado;-23,0200;-46,9800;Interior;TRUCK;0;não;Rodovia Inventada, 90;Cidade Modelo;SP;13000-010
+L010;Loja Simulada;-22,7600;-47,1500;Interior;;0;não;Rua da Simulação, 100;Cidade Modelo;SP;13000-011
+L011;Mercearia Sem Mapa;;;Urbana;VUC;0;não;Rua Sem Coordenada, 110;Cidade Exemplo;SP;01000-123

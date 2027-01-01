@@ -29,6 +29,8 @@ def nativo(coluna, valor):
         return None
     if coluna == "data":
         return datetime.fromisoformat(valor)
+    if coluna == "cep":
+        return int(valor.replace("-", ""))  # o Excel perde o zero inicial
     try:
         return float(valor.replace(",", "."))
     except ValueError:
@@ -38,8 +40,8 @@ def nativo(coluna, valor):
 def test_exemplo_e_valido():
     r = carregar_dados(abrir_fonte(EXEMPLO))
     assert r.erros == ()
-    assert len(r.dados.locais) == 11
-    assert sum(d.volume for d in r.dados.demandas) == 2425
+    assert len(r.dados.locais) == 12
+    assert sum(d.volume for d in r.dados.demandas) == 2465
 
 
 def test_csv_e_excel_dao_o_mesmo_resultado(tmp_path):

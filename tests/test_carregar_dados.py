@@ -105,3 +105,69 @@ def test_sem_distancias_avisa_linha_reta():
     assert "linha reta" in mensagens(base().avisos)
     r = base(distancias=[{"origem": "CD", "destino": "A1", "km": 3}])
     assert "linha reta" not in mensagens(r.avisos)
+
+
+ENDERECO = {"endereco": "Rua Inventada, 10", "cidade": "Campinas", "uf": "sp", "cep": "1000123"}
+
+
+def com_local(**campos):
+    return base(
+        locais=[
+            {"id": "CD", "nome": "Base", "latitude": "-22,9", "longitude": "-47,0"},
+            {"id": "A1", "nome": "A", **campos},
+        ]
+    )
+
+
+def test_local_so_com_endereco_e_aceito_com_aviso():
+    r = com_local(**ENDERECO)
+    assert r.erros == ()
+    local = r.dados.locais[1]
+    assert (local.latitude, local.longitude, local.tem_coordenada) == (None, None, False)
+    assert (local.endereco, local.cidade, local.uf, local.cep) == (
+        "Rua Inventada, 10", "Campinas", "SP", "01000-123",
+    )
+    avisos = [p for p in r.avisos if p.tabela == "locais"]
+    assert [(p.linha, p.campo) for p in avisos] == [(2, "latitude")]
+    assert "sem coordenada" in avisos[0].mensagem
+
+
+def test_cep_e_opcional_sem_coordenada():
+    assert com_local(**{**ENDERECO, "cep": ""}).erros == ()
+
+
+@pytest.mark.parametrize("campo", ["endereco", "cidade", "uf"])
+def test_sem_coordenada_exige_endereco(campo):
+    r = com_local(**{**ENDERECO, campo: " "})
+    assert r.dados is None
+    assert [(p.linha, p.campo) for p in r.erros] == [(2, campo)]
+    assert "sem coordenada" in r.erros[0].mensagem
+
+
+@pytest.mark.parametrize("presente, falta", [("latitude", "longitude"), ("longitude", "latitude")])
+def test_meia_coordenada_e_erro_mesmo_com_endereco(presente, falta):
+    r = com_local(**ENDERECO, **{presente: "-22"})
+    assert [(p.linha, p.campo) for p in r.erros] == [(2, falta)]
+    assert f"só {presente}" in r.erros[0].mensagem
+
+
+@pytest.mark.parametrize("longitude", ["", "-47"])
+def test_coordenada_invalida_nao_gera_segundo_erro(longitude):
+    r = com_local(latitude="999", longitude=longitude)
+    assert [p.campo for p in r.erros] == ["latitude"]
+
+
+def test_uf_e_cep_errados_sao_apontados_mesmo_com_coordenada():
+    r = com_local(latitude="-22", longitude="-47", uf="XX", cep="12")
+    assert [(p.linha, p.campo) for p in r.erros] == [(2, "uf"), (2, "cep")]
+
+
+def test_uf_errada_sem_coordenada_gera_um_erro_so():
+    r = com_local(**{**ENDERECO, "uf": "XX"})
+    assert [p.campo for p in r.erros] == ["uf"]
+
+
+def test_coordenada_sem_endereco_continua_valida():
+    r = com_local(latitude="-22", longitude="-47")
+    assert r.dados.locais[1].tem_coordenada
+    assert all(p.tabela != "locais" for p in r.avisos)

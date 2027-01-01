@@ -64,6 +64,7 @@ class _Carga:
 
         for esquema in ESQUEMAS:
             self._converter(esquema)
+        self._conferir_localizacao()
         self._conferir_referencias()
 
         if any(p.nivel is Nivel.ERRO for p in self.problemas):
@@ -172,6 +173,37 @@ class _Carga:
             if nome not in usadas:
                 self._aviso(esquema.nome, f"coluna '{coluna}' desconhecida, ignorada")
         return mapa if completo else None
+
+    def _conferir_localizacao(self) -> None:
+        """Cada local precisa da coordenada completa ou de endereço, cidade e UF."""
+        com_erro = {
+            (p.linha, p.campo)
+            for p in self.problemas
+            if p.nivel is Nivel.ERRO and p.tabela == "locais"
+        }
+        for numero, valores in self.linhas["locais"]:
+            # Valor preenchido errado já tem o próprio erro; não conta como ausente
+            ausentes = [
+                campo
+                for campo in ("latitude", "longitude", "endereco", "cidade", "uf")
+                if campo not in valores and (numero, campo) not in com_erro
+            ]
+            sem_latitude, sem_longitude = "latitude" in ausentes, "longitude" in ausentes
+            if sem_latitude and sem_longitude:
+                faltam = [c for c in ausentes if c not in ("latitude", "longitude")]
+                for campo in faltam:
+                    self._erro("locais", "obrigatório para local sem coordenada", numero, campo)
+                if not faltam:
+                    self._aviso(
+                        "locais",
+                        "local sem coordenada; não entra em rota até o endereço ser geocodificado",
+                        numero,
+                        "latitude",
+                    )
+            elif sem_latitude and "longitude" in valores:
+                self._erro("locais", "só longitude foi informada", numero, "latitude")
+            elif sem_longitude and "latitude" in valores:
+                self._erro("locais", "só latitude foi informada", numero, "longitude")
 
     def _conferir_referencias(self) -> None:
         for (tabela, campo), (alvo, chave) in REFERENCIAS.items():

@@ -59,6 +59,10 @@ def conferir_plano(plano: Plano, dados: DadosEntrada, parametros: Parametros) ->
                 falhas.append(f"rota {i}: {rota.veiculo} não é aceito em {loc.id}")
 
         pontos = [plano.origem, *(loc.id for loc in visitados), plano.origem]
+        sem_coordenada = [id for id in dict.fromkeys(pontos) if not locais[id].tem_coordenada]
+        if sem_coordenada:
+            falhas.extend(f"rota {i}: visita {id}, que está sem coordenada" for id in sem_coordenada)
+            continue  # sem posição não há km para conferir
         trechos = [mapa.km(a, b) for a, b in zip(pontos, pontos[1:])]
         raio = parametros.raio_entre_locais_km
         if raio is not None and any(km > raio + TOLERANCIA for km in trechos[1:-1]):

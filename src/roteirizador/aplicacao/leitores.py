@@ -13,6 +13,10 @@ from roteirizador.aplicacao.texto import normalizar_nome
 
 _NUMERO = re.compile(r"[+-]?\d+(\.\d+)?")
 _MILHARES = re.compile(r"[+-]?\d{1,3}(\.\d{3}){2,}")
+_CEP = re.compile(r"[0-9]{5}-?[0-9]{3}|[0-9]{7}")
+_UFS = frozenset(
+    "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split()
+)
 
 
 def vazio(valor: object) -> bool:
@@ -28,6 +32,22 @@ def ler_texto(valor: object) -> str:
 
 def ler_id(valor: object) -> str:
     return ler_texto(valor).upper()
+
+
+def ler_uf(valor: object) -> str:
+    uf = ler_id(valor)
+    if uf not in _UFS:
+        raise ValueError(f"'{valor}' não é uma UF (use a sigla, como SP)")
+    return uf
+
+
+def ler_cep(valor: object) -> str:
+    texto = ler_texto(valor)
+    # O Excel guarda o CEP como número e perde o zero inicial: sobram 7 dígitos
+    digitos = texto.replace("-", "").zfill(8)
+    if not _CEP.fullmatch(texto) or digitos < "01000000":  # o menor CEP do país
+        raise ValueError(f"'{valor}' não é um CEP (use 8 dígitos, como 01000-123)")
+    return f"{digitos[:5]}-{digitos[5:]}"
 
 
 def ler_numero(valor: object) -> float:

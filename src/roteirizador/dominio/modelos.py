@@ -10,12 +10,20 @@ from datetime import date
 class Local:
     id: str
     nome: str
-    latitude: float
-    longitude: float
+    latitude: float | None = None  # None nas duas = endereço ainda não geocodificado
+    longitude: float | None = None
     regiao: str | None = None
     veiculo_maximo: str | None = None
     prioridade: int = 0
     atendimento_exclusivo: bool = False
+    endereco: str | None = None
+    cidade: str | None = None
+    uf: str | None = None
+    cep: str | None = None
+
+    @property
+    def tem_coordenada(self) -> bool:
+        return self.latitude is not None and self.longitude is not None
 
 
 @dataclass(frozen=True)

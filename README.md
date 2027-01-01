@@ -3,7 +3,7 @@
 Recebe locais, demandas e frota em CSV ou Excel e devolve as rotas de entrega do dia, com custo, ocupação e a
 lista do que não coube. Também compara cenários: *e se dois caminhões ficarem na oficina?*
 
-Python 3.11+ · uma única dependência (`openpyxl`) · 254 testes · dados de exemplo 100% fictícios
+Python 3.11+ · uma única dependência (`openpyxl`) · 299 testes · dados de exemplo 100% fictícios
 
 ## O problema
 
@@ -21,12 +21,14 @@ python -m roteirizador comparar --dados exemplos/distribuidora-ficticia --cenari
 
 | Cenário | Rotas | Ocupação | Km | Custo | Não atendido |
 |---|---|---|---|---|---|
-| **Base** (melhor) | 6 | 89% | 261,9 | 2.454,97 | 0 |
-| Frota reduzida | 7 | 96% | 292,2 | 2.344,13 | **90** |
-| Regiões separadas | 7 | 87% | 278,2 | 2.518,57 | 0 |
+| **Base** (melhor) | 6 | 89% | 261,9 | 2.454,97 | 40 |
+| Frota reduzida | 7 | 96% | 292,2 | 2.344,13 | **130** |
+| Regiões separadas | 7 | 87% | 278,2 | 2.518,57 | 40 |
 
-A frota reduzida parece a mais barata, mas só porque deixa 90 de volume sem entregar. Por isso o programa
-destaca o cenário mais barato **entre os que mais atendem**.
+A frota reduzida parece a mais barata, mas só porque deixa de entregar 90 de volume a mais que os outros. Por isso
+o programa destaca o cenário mais barato **entre os que mais atendem**.
+
+Os 40 que faltam em todos são do L011, que só tem endereço: sem latitude e longitude, ele ainda não entra em rota.
 
 ## Como usar
 
@@ -75,7 +77,7 @@ comando ou uma biblioteca externa.
 
 - **Nenhum local some.** Ou entra em uma rota, ou aparece como não atendido, com o motivo.
 - **Conferência independente.** Todo plano é verificado por um código separado do que gerou as rotas: volume,
-  capacidade, frota, km e custo. Se algo não fecha, o plano não sai.
+  capacidade, frota, coordenadas, km e custo. Se algo não fecha, o plano não sai.
 - **Testes com cenários sorteados.** 150 operações aleatórias passam por todas as regras a cada execução.
 - **Heurística própria, e medida.** Encaixa cada carga onde o custo sobe menos, melhora trocando paradas e fica
   com o melhor de 30 planos. A mesma entrada dá sempre o mesmo resultado.
@@ -98,6 +100,7 @@ Medidos com `python ferramentas/medir_qualidade.py`, em um computador pessoal:
 - Sem distâncias informadas, usa linha reta x 1,3. Serve para comparar cenários, não para fechar frete.
 - Cada veículo faz uma rota por dia. Não há janela de horário, jornada do motorista nem tempo de descarga.
 - `historico` e `fretes` são lidos e validados, mas ainda não influenciam as rotas.
+- Ainda não transforma endereço em coordenada. Local só com endereço fica em Não atendidos.
 - Só tem linha de comando.
 
 ## Formato de entrada
@@ -106,14 +109,17 @@ Uma pasta com um CSV por tabela, ou um `.xlsx` com uma aba por tabela.
 
 | Tabela | Colunas obrigatórias | Colunas opcionais |
 |---|---|---|
-| `locais` | id, nome, latitude, longitude | regiao, veiculo_maximo, prioridade, atendimento_exclusivo |
+| `locais` | id, nome e a localização (ver abaixo) | latitude, longitude, endereco, cidade, uf, cep, regiao, veiculo_maximo, prioridade, atendimento_exclusivo |
 | `demandas` | local, volume | data |
 | `veiculos` | tipo, capacidade | quantidade, custo_fixo, custo_km |
 | `distancias` (opcional) | origem, destino, km | minutos |
 | `historico` (opcional) | rota, ordem, local | |
 | `fretes` (opcional) | local, veiculo, valor | |
 
-- O ponto de partida também é um local, sem demanda. Se houver mais de um assim, use `--origem`.
+- Cada local precisa de `latitude` e `longitude` ou, sem elas, de `endereco`, `cidade` e `uf`. O `cep` é opcional.
+- Local sem coordenada gera um aviso e vai para Não atendidos, mesmo com distâncias informadas.
+- `uf` é a sigla do estado. `cep` tem 8 dígitos, com ou sem hífen; o zero inicial que o Excel remove é recuperado.
+- O ponto de partida também é um local, sem demanda e com coordenada. Se houver mais de um assim, use `--origem`.
 - `volume` e `capacidade` precisam usar a mesma unidade (caixas, kg, m³...).
 - `veiculo_maximo` também libera os veículos de capacidade menor.
 - `prioridade` é um número inteiro: se faltar veículo, os maiores são atendidos primeiro. Não muda a ordem de visita.
@@ -159,5 +165,5 @@ A aba Validação mostra, local por local, que o volume pedido é igual ao rotei
 
 - Usar histórico e tabela de frete na escolha das rotas.
 - Janelas de horário e mais de uma viagem por veículo.
-- Distâncias reais por um serviço de mapas.
+- Coordenadas a partir do endereço e distâncias reais por um serviço de mapas.
 - Tela web sobre o mesmo núcleo.

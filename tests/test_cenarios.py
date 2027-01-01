@@ -13,6 +13,7 @@ from roteirizador.aplicacao.cenarios import (
     interpretar_cenario,
     melhor_cenario,
 )
+from roteirizador.aplicacao.gerar_rotas import SEM_COORDENADA
 from roteirizador.aplicacao.relatorio_cenarios import montar_comparacao
 from roteirizador.cli import main
 from roteirizador.dominio.conferencia import conferir_plano
@@ -28,10 +29,14 @@ def exemplo():
 
 
 def test_exemplos_mostram_diferencas_reais(exemplo):
-    base, reduzida, separadas = exemplo
+    separadas = exemplo[2]
     assert [r.cenario.nome for r in exemplo] == ["Base", "Frota reduzida", "Regiões separadas"]
-    assert base.plano.nao_atendidos == ()
-    assert reduzida.plano.volume_nao_atendido > 0
+    assert [r.plano.volume_nao_atendido for r in exemplo] == [40, 130, 40]
+    assert [(len(r.plano.rotas), round(r.plano.custo, 2)) for r in exemplo] == [
+        (6, 2454.97), (7, 2344.13), (7, 2518.57),
+    ]
+    for r in exemplo:
+        assert ("L011", SEM_COORDENADA) in [(n.local, n.motivo) for n in r.plano.nao_atendidos]
     regiao = {loc.id: loc.regiao for loc in DADOS.locais}
     for rota in separadas.plano.rotas:
         assert len({regiao[p.local] for p in rota.paradas}) == 1

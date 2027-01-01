@@ -20,11 +20,16 @@ from roteirizador.dominio.roteirizacao import Carga, RoteirizadorDia, limites_po
 
 SEM_VEICULO = "nenhum veículo da frota é aceito neste local"
 FROTA_ESGOTADA = "os veículos aceitos neste local já estão todos em uso no dia"
+SEM_COORDENADA = "sem coordenada: endereço ainda não geocodificado"
 
 
 def gerar_rotas(dados: DadosEntrada, parametros: Parametros = Parametros()) -> Plano:
     origem = _descobrir_origem(dados, parametros)
     locais = {loc.id: loc for loc in dados.locais}
+    if not locais[origem].tem_coordenada:
+        raise ErroPlanejamento(
+            f"o ponto de partida '{origem}' está sem coordenada; informe latitude e longitude"
+        )
     limites = limites_por_local(locais, dados.veiculos)
     menor_disponivel = min(
         (v.capacidade for v in dados.veiculos if v.quantidade != 0), default=float("inf")
@@ -40,7 +45,13 @@ def gerar_rotas(dados: DadosEntrada, parametros: Parametros = Parametros()) -> P
     rotas: list[Rota] = []
     nao_atendidos: list[NaoAtendido] = []
     for dia, cargas in _cargas_por_dia(dados):
-        rotas_dia, pendentes = roteirizador.planejar(cargas)
+        # Ficam de fora mesmo com distâncias informadas: a posição ainda não é conhecida
+        for c in cargas:
+            if not locais[c.local].tem_coordenada:
+                nao_atendidos.append(NaoAtendido(dia, c.local, c.volume, SEM_COORDENADA))
+        rotas_dia, pendentes = roteirizador.planejar(
+            [c for c in cargas if locais[c.local].tem_coordenada]
+        )
         for r in rotas_dia:
             paradas = tuple(Parada(c.local, c.volume) for c in r.cargas)
             rotas.append(

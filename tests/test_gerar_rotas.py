@@ -1,13 +1,19 @@
 import itertools
 import random
+from dataclasses import replace
 from datetime import date
 
 import pytest
 
-from roteirizador.aplicacao.gerar_rotas import FROTA_ESGOTADA, SEM_VEICULO, gerar_rotas
+from roteirizador.aplicacao.gerar_rotas import (
+    FROTA_ESGOTADA,
+    SEM_COORDENADA,
+    SEM_VEICULO,
+    gerar_rotas,
+)
 from roteirizador.dominio.conferencia import conferir_plano
 from roteirizador.dominio.modelos import DadosEntrada, Demanda, Distancia, Local, Veiculo
-from roteirizador.dominio.plano import ErroPlanejamento, Parametros
+from roteirizador.dominio.plano import ErroPlanejamento, Parada, Parametros, Plano, Rota
 
 VAN = Veiculo("VAN", 100, None, 50, 1)
 TRUCK = Veiculo("TRUCK", 500, None, 200, 2)
@@ -170,3 +176,48 @@ def test_conferencia_percebe_local_que_sumiu():
     plano = gerar_rotas(d)
     incompleto = type(plano)(plano.origem, plano.rotas[1:], ())
     assert any("volume não fecha" in f for f in conferir_plano(incompleto, d, Parametros()))
+
+
+def sem_coordenada(id, **extras):
+    return Local(id, id, endereco="Rua Inventada, 1", cidade="Campinas", uf="SP", **extras)
+
+
+def test_sem_coordenada_vai_para_nao_atendidos_e_nao_muda_as_rotas():
+    normal = gerar_rotas(dados([local("A", 0.1), local("B", 0.2)], {"A": 10, "B": 20}))
+    # Mesmo com distâncias informadas e prioridade alta
+    d = dados(
+        [local("A", 0.1), local("B", 0.2), sem_coordenada("X", prioridade=9)],
+        {"A": 10, "B": 20, "X": 40},
+        distancias=[Distancia("CD", "X", 1), Distancia("X", "A", 1), Distancia("X", "B", 1)],
+    )
+    plano = gerar_rotas(d)
+    assert plano.rotas == normal.rotas
+    assert [(n.local, n.volume, n.motivo) for n in plano.nao_atendidos] == [("X", 40, SEM_COORDENADA)]
+    assert SEM_COORDENADA == "sem coordenada: endereço ainda não geocodificado"
+
+
+def test_dia_so_com_locais_sem_coordenada():
+    dia = date(2026, 1, 1)
+    plano = gerar_rotas(dados([sem_coordenada("X")], {"X": 40}, dia=dia))
+    assert plano.rotas == ()
+    assert [(n.data, n.local) for n in plano.nao_atendidos] == [(dia, "X")]
+
+
+@pytest.mark.parametrize("origem", [None, "CD"])
+def test_ponto_de_partida_sem_coordenada(origem):
+    d = replace(dados([local("A", 0.1)], {"A": 1}), locais=(sem_coordenada("CD"), local("A", 0.1)))
+    with pytest.raises(ErroPlanejamento, match="ponto de partida 'CD' está sem coordenada"):
+        gerar_rotas(d, Parametros(origem=origem))
+
+
+@pytest.mark.parametrize("distancias", [(), (Distancia("CD", "X", 5),)])
+def test_conferencia_recusa_visita_a_local_sem_coordenada(distancias):
+    d = dados([sem_coordenada("X")], {"X": 40}, [VAN], distancias)
+    plano = Plano("CD", (Rota(None, "VAN", 100, (Parada("X", 40),), 10, 60),), ())
+    assert conferir_plano(plano, d, Parametros()) == ["rota 1: visita X, que está sem coordenada"]
+
+
+def test_conferencia_recusa_partida_sem_coordenada():
+    d = replace(dados([], {"A": 40}, [VAN]), locais=(sem_coordenada("CD"), local("A", 0.1)))
+    plano = Plano("CD", (Rota(None, "VAN", 100, (Parada("A", 40),), 10, 60),), ())
+    assert conferir_plano(plano, d, Parametros()) == ["rota 1: visita CD, que está sem coordenada"]
