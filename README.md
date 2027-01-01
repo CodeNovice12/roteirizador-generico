@@ -3,7 +3,7 @@
 Recebe locais, demandas e frota em CSV ou Excel e devolve as rotas de entrega do dia, com custo, ocupação e a
 lista do que não coube. Também compara cenários: *e se dois caminhões ficarem na oficina?*
 
-Python 3.11+ · uma única dependência (`openpyxl`) · 299 testes · dados de exemplo 100% fictícios
+Python 3.11+ · uma única dependência (`openpyxl`) · 318 testes · dados de exemplo 100% fictícios
 
 ## O problema
 
@@ -47,6 +47,23 @@ python -m pytest
 
 No Linux ou macOS, troque a ativação por `source .venv/bin/activate`.
 
+### Tela de demonstração
+
+Mostra as rotas dos dados de exemplo em um mapa, com o resumo, os não atendidos e o Excel para baixar. Roda só no
+seu computador e precisa de internet para o mapa de fundo. Na pasta do projeto, com o ambiente ativado:
+
+```powershell
+cd caminho\para\roteirizador-generico
+.venv\Scripts\Activate.ps1
+python -m pip install -e ".[demo]"   # só na primeira vez
+python -m streamlit run demo/app.py
+```
+
+O navegador abre em `http://localhost:8501`. Escolha o cenário, clique em **Gerar rotas** e, para encerrar, use
+`Ctrl+C` no terminal. O cenário *Frota reduzida* mostra um local atendido só em parte, marcado no mapa.
+
+As linhas são retas entre as paradas. É uma demonstração: não recebe planilhas, para isso use a linha de comando.
+
 O caminho dos dados vem, nesta ordem, de `--dados`, da variável `ROTEIRIZADOR_DADOS` ou da pasta `dados`.
 Opções do `gerar`: `--origem`, `--max-paradas` (padrão 10), `--raio-km`, `--separar-regioes`, `--saida` e `--so-tela`.
 Código de saída: `0` deu certo (confira os não atendidos), `1` dados com erro, `2` não foi possível ler, planejar
@@ -59,7 +76,10 @@ Ports & Adapters: o núcleo não sabe se os dados vêm de CSV, Excel ou de uma A
 ```mermaid
 flowchart LR
     CLI[Linha de comando] --> APP
-    FUT[Tela ou API futura] -.-> APP
+    DEMO[Tela de demonstração] --> APP
+    FUT[API futura] -.-> APP
+    DEMO --> ENT
+    DEMO --> SAI
     CLI --> ENT[Leitores<br/>CSV, Excel, TOML, memória]
     CLI --> SAI[Gravadores<br/>Excel, CSV]
     ENT --> APP
@@ -101,7 +121,7 @@ Medidos com `python ferramentas/medir_qualidade.py`, em um computador pessoal:
 - Cada veículo faz uma rota por dia. Não há janela de horário, jornada do motorista nem tempo de descarga.
 - `historico` e `fretes` são lidos e validados, mas ainda não influenciam as rotas.
 - Ainda não transforma endereço em coordenada. Local só com endereço fica em Não atendidos.
-- Só tem linha de comando.
+- A tela é só uma demonstração com dados de exemplo. Para dados próprios, use a linha de comando.
 
 ## Formato de entrada
 
@@ -166,4 +186,4 @@ A aba Validação mostra, local por local, que o volume pedido é igual ao rotei
 - Usar histórico e tabela de frete na escolha das rotas.
 - Janelas de horário e mais de uma viagem por veículo.
 - Coordenadas a partir do endereço e distâncias reais por um serviço de mapas.
-- Tela web sobre o mesmo núcleo.
+- Tela web completa, com envio de planilha, sobre o mesmo núcleo.

@@ -1,0 +1,14 @@
+# Usado só pela demonstração (demo/app.py)
+[server]
+address = "localhost"    # só este computador acessa
+showEmailPrompt = false
+
+[client]
+toolbarMode = "minimal"  # sem o botão de publicar
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"           # combina com o mapa de fundo
+primaryColor = "#1F3A5F"

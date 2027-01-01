@@ -12,6 +12,8 @@ dependencies = ["openpyxl>=3.1"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# Tela de demonstração (demo/app.py)
+demo = ["streamlit>=1.69", "folium>=1.1"]
 
 [project.scripts]
 roteirizador = "roteirizador.cli:main"
